@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>X-Factor Events – Organizer Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg: #020617;
+        --card-bg: rgba(255, 255, 255, 0.05);
+        --card-border: rgba(255, 255, 255, 0.1);
+        --blue: #3b82f6;
+        --violet: #8b5cf6;
+        --emerald: #10b981;
+        --amber: #f59e0b;
+        --blue-light: #60a5fa;
+        --text-muted: #94a3b8;
+        --text-soft: #cbd5e1;
+        --red: #ef4444;
+      }
+
+      body {
+        background: var(--bg);
+        color: white;
+        font-family: "Segoe UI", Arial, sans-serif;
+        overflow-x: hidden;
+      }
+
+      /* ── NAVBAR ── */
+      .navbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 80px;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(2, 6, 23, 0.88);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--card-border);
+      }
+      .logo {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        text-decoration: none;
+        color: white;
+      }
+      .logo span {
+        color: var(--blue);
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+      }
+      .nav-links a {
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        font-size: 14.5px;
+        transition: color 0.2s;
+      }
+      .nav-links a:hover {
+        color: var(--blue-light);
+      }
+      .nav-links a.active-link {
+        color: var(--blue-light);
+        font-weight: 600;
+      }
+      .btn-outline {
+        padding: 8px 20px;
+        border-radius: 25px;
+        border: 2px solid var(--blue-light);
+        color: var(--blue-light);
+        font-size: 14px;
+        font-weight: 600;
+        background: transparent;
+        text-decoration: none;
+        transition: 0.25s;
+      }
+      .btn-outline:hover {
+        background: rgba(96, 165, 250, 0.12);
+      }
+      .user-chip {
+        display: none;
+        align-items: center;
+        gap: 9px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 25px;
+        padding: 6px 14px 6px 6px;
+      }
+      .user-chip.show {
+        display: flex;
+      }
+      .user-avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--blue), var(--violet));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .user-chip span {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .logout-btn {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-size: 13px;
+        cursor: pointer;
+        transition: color 0.2s;
+      }
+      .logout-btn:hover {
+        color: var(--red);
+      }
+
+      /* ── DASHBOARD LAYOUT ── */
+      .dashboard-container {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 40px 24px 80px;
+      }
+
+      .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+      }
+      .dashboard-header h1 {
+        font-size: 32px;
+        font-weight: 800;
+        background: linear-gradient(135deg, white, var(--text-muted));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .refresh-btn {
+        padding: 10px 20px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .refresh-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: var(--blue-light);
+      }
+
+      /* ── METRICS GRID ── */
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 24px;
+        margin-bottom: 36px;
+      }
+      .metric-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: 24px;
+        position: relative;
+        overflow: hidden;
+      }
+      .metric-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: var(--blue);
+      }
+      .metric-card.revenue::before {
+        background: linear-gradient(90deg, var(--emerald), var(--blue));
+      }
+      .metric-card.sold::before {
+        background: linear-gradient(90deg, var(--violet), var(--blue));
+      }
+      .metric-card.active::before {
+        background: linear-gradient(90deg, var(--amber), var(--violet));
+      }
+      .metric-title {
+        font-size: 14px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+      .metric-value {
+        font-size: 28px;
+        font-weight: 800;
+        margin-bottom: 6px;
+      }
+      .metric-sub {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* ── CHARTS SECTION ── */
+      .charts-section {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+        margin-bottom: 36px;
+      }
+      @media (max-width: 960px) {
+        .charts-section {
+          grid-template-columns: 1fr;
+        }
+      }
+      .chart-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: 24px;
+      }
+      .chart-card h3 {
+        font-size: 18px;
+        margin-bottom: 20px;
+        font-weight: 700;
+      }
+      .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+      }
+
+      /* ── EVENT LISTINGS ── */
+      .events-section-title {
+        font-size: 22px;
+        font-weight: 800;
+        margin-bottom: 20px;
+        letter-spacing: 0.5px;
+      }
+      .event-detail-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: 28px;
+        margin-bottom: 24px;
+      }
+      .event-meta-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 1px solid var(--card-border);
+        padding-bottom: 16px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 768px) {
+        .event-meta-header {
+          flex-direction: column;
+          gap: 12px;
+        }
+      }
+      .event-meta-left h2 {
+        font-size: 20px;
+        font-weight: 800;
+        margin-bottom: 6px;
+      }
+      .event-meta-left p {
+        color: var(--text-muted);
+        font-size: 13.5px;
+      }
+      .event-meta-right {
+        text-align: right;
+      }
+      .event-rev-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+      .event-rev-value {
+        font-size: 22px;
+        font-weight: 800;
+        color: #10b981;
+      }
+
+      /* Seat breakdown rows */
+      .seat-breakdown {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      @media (max-width: 768px) {
+        .seat-breakdown {
+          grid-template-columns: 1fr;
+        }
+      }
+      .seat-col {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .seat-col h4 {
+        font-size: 14px;
+        margin-bottom: 12px;
+        color: var(--text-soft);
+        display: flex;
+        justify-content: space-between;
+      }
+      .seat-bar-bg {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+      .seat-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+      }
+      .general-fill {
+        background: linear-gradient(90deg, var(--blue), var(--blue-light));
+      }
+      .vip-fill {
+        background: linear-gradient(90deg, var(--violet), #d946ef);
+      }
+      .seat-numbers {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Bookings list inside event */
+      .bookings-table-wrapper {
+        overflow-x: auto;
+        border-radius: 12px;
+        border: 1px solid var(--card-border);
+      }
+      .bookings-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 13.5px;
+      }
+      .bookings-table th {
+        background: rgba(255, 255, 255, 0.03);
+        padding: 12px 16px;
+        color: var(--text-muted);
+        font-weight: 600;
+        border-bottom: 1px solid var(--card-border);
+      }
+      .bookings-table td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--card-border);
+        color: var(--text-soft);
+      }
+      .bookings-table tr:last-child td {
+        border-bottom: none;
+      }
+      .ticket-badge {
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .ticket-badge.General {
+        background: rgba(59, 130, 246, 0.15);
+        color: var(--blue-light);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+      }
+      .ticket-badge.VIP {
+        background: rgba(139, 92, 246, 0.15);
+        color: #d946ef;
+        border: 1px solid rgba(139, 92, 246, 0.3);
+      }
+
+      .no-bookings {
+        padding: 20px;
+        text-align: center;
+        color: var(--text-muted);
+        font-style: italic;
+      }
+
+      /* ── FOOTER ── */
+      footer {
+        text-align: center;
+        padding: 28px;
+        background: #010712;
+        color: var(--text-muted);
+        font-size: 13px;
+        border-top: 1px solid var(--card-border);
+        margin-top: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- NAVBAR -->
+    <nav class="navbar">
+      <a class="logo" href="index.html">X-Factor <span>Events</span></a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="event.html">Events</a>
+        <a href="dashboard.html" class="active-link">Dashboard</a>
+        <a class="btn-outline nav-auth" href="login.html">Login</a>
+        <div class="user-chip" id="userChip">
+          <div class="user-avatar" id="userInitial">U</div>
+          <span id="userName">User</span>
+          <button class="logout-btn" onclick="logout()" title="Log out">
+            ✕
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- DASHBOARD CONTAINER -->
+    <div class="dashboard-container">
+      <div class="dashboard-header">
+        <div>
+          <h1>Organizer Dashboard</h1>
+          <p style="color: var(--text-muted); margin-top: 4px;">Real-time event performance and ticketing analytics</p>
+        </div>
+        <button class="refresh-btn" onclick="loadDashboardData()">
+          🔄 Refresh Data
+        </button>
+      </div>
+
+      <!-- METRICS GRID -->
+      <div class="metrics-grid">
+        <div class="metric-card revenue">
+          <div class="metric-title">Total Revenue</div>
+          <div class="metric-value" id="metricRevenue">₹0</div>
+          <div class="metric-sub">From General & VIP bookings</div>
+        </div>
+        <div class="metric-card sold">
+          <div class="metric-title">Tickets Sold</div>
+          <div class="metric-value" id="metricSold">0</div>
+          <div class="metric-sub" id="metricGeneralVipRatio">General: 0 | VIP: 0</div>
+        </div>
+        <div class="metric-card active">
+          <div class="metric-title">Active Events</div>
+          <div class="metric-value" id="metricEvents">0</div>
+          <div class="metric-sub">Scheduled events in DB</div>
+        </div>
+      </div>
+
+      <!-- CHARTS SECTION -->
+      <div class="charts-section">
+        <div class="chart-card">
+          <h3>Revenue per Event</h3>
+          <div class="chart-container">
+            <canvas id="revenueChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>Event Categories</h3>
+          <div class="chart-container">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- EVENTS LIST -->
+      <h3 class="events-section-title">Individual Event Breakdown</h3>
+      <div id="eventsListContainer">
+        <!-- Event breakdown cards injected here -->
+      </div>
+    </div>
+
+    <footer>© 2026 X-Factor Events · Event Ticket Booking System</footer>
+
+    <script>
+      const API_BASE_URL = "http://127.0.0.1:8000";
+      let revenueChartInstance = null;
+      let categoryChartInstance = null;
+
+      /* ── SESSION ── */
+      function getUser() {
+        try {
+          return JSON.parse(localStorage.getItem("xf_user")) || null;
+        } catch {
+          return null;
+        }
+      }
+
+      function updateNavbar() {
+        const user = getUser();
+        if (user) {
+          const chip = document.getElementById("userChip");
+          const initials = user.name
+            .split(" ")
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()
+            .slice(0, 2);
+          document.getElementById("userInitial").textContent = initials;
+          document.getElementById("userName").textContent = user.name.split(" ")[0];
+          chip.classList.add("show");
+          document.querySelectorAll(".nav-auth").forEach((b) => (b.style.display = "none"));
+        } else {
+          document.getElementById("userChip").classList.remove("show");
+          document.querySelectorAll(".nav-auth").forEach((b) => (b.style.display = ""));
+        }
+      }
+
+      function logout() {
+        localStorage.removeItem("xf_user");
+        window.location.href = "index.html";
+      }
+
+      /* ── LOAD DATA ── */
+      async function loadDashboardData() {
+        try {
+          const response = await fetch(`${API_BASE_URL}/events/dashboard`);
+          if (!response.ok) throw new Error("Failed to load dashboard metrics.");
+          
+          const dashboardData = await response.json();
+          renderDashboard(dashboardData);
+        } catch (error) {
+          console.error(error);
+          alert("Error loading dashboard metrics: " + error.message);
+        }
+      }
+
+      function renderDashboard(data) {
+        // Compute aggregate metrics
+        let totalRevenue = 0;
+        let totalSold = 0;
+        let totalGeneralSold = 0;
+        let totalVipSold = 0;
+        const activeEventsCount = data.length;
+
+        // Category counts
+        const categories = {};
+
+        data.forEach(event => {
+          totalRevenue += event.total_revenue;
+          totalSold += event.total_sold;
+          totalGeneralSold += event.general_sold;
+          totalVipSold += event.vip_sold;
+
+          categories[event.event_type] = (categories[event.event_type] || 0) + 1;
+        });
+
+        // Update cards
+        document.getElementById("metricRevenue").textContent = "₹" + totalRevenue.toLocaleString("en-IN");
+        document.getElementById("metricSold").textContent = totalSold.toLocaleString();
+        document.getElementById("metricGeneralVipRatio").textContent = `Gen: ${totalGeneralSold} | VIP: ${totalVipSold}`;
+        document.getElementById("metricEvents").textContent = activeEventsCount;
+
+        // Render Charts
+        renderCharts(data, categories);
+
+        // Render Event Breakdown list
+        const container = document.getElementById("eventsListContainer");
+        container.innerHTML = "";
+
+        if (data.length === 0) {
+          container.innerHTML = `<p style="text-align:center;padding:40px;color:var(--text-muted)">No events found in the system.</p>`;
+          return;
+        }
+
+        data.forEach(event => {
+          const dt = new Date(event.event_date);
+          const formattedDate = dt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+          
+          const genTotal = event.general_total_seats;
+          const genSold = event.general_sold;
+          const genPct = genTotal > 0 ? (genSold / genTotal) * 100 : 0;
+          
+          const vipTotal = event.vip_total_seats;
+          const vipSold = event.vip_sold;
+          const vipPct = vipTotal > 0 ? (vipSold / vipTotal) * 100 : 0;
+
+          // Bookings HTML
+          let bookingsHtml = "";
+          if (event.bookings && event.bookings.length > 0) {
+            bookingsHtml = `
+              <div class="bookings-table-wrapper">
+                <table class="bookings-table">
+                  <thead>
+                    <tr>
+                      <th>Booking ID</th>
+                      <th>Username</th>
+                      <th>Email</th>
+                      <th>Type</th>
+                      <th>Qty</th>
+                      <th>Price</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${event.bookings.map(b => {
+                      const bDate = new Date(b.booking_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+                      return `
+                        <tr>
+                          <td style="font-family: monospace;font-size:11.5px;color:var(--text-muted)">${b.id.slice(0, 8)}...</td>
+                          <td style="font-weight:600">${b.username}</td>
+                          <td>${b.email}</td>
+                          <td><span class="ticket-badge ${b.ticket_type}">${b.ticket_type}</span></td>
+                          <td style="font-weight:600">${b.tickets_count}</td>
+                          <td style="color:#10b981;font-weight:600">₹${b.total_price.toLocaleString('en-IN')}</td>
+                          <td style="font-size:12px;color:var(--text-muted)">${bDate}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          } else {
+            bookingsHtml = `<div class="no-bookings">No ticket bookings recorded for this event.</div>`;
+          }
+
+          container.innerHTML += `
+            <div class="event-detail-card">
+              <div class="event-meta-header">
+                <div class="event-meta-left">
+                  <h2>${event.title}</h2>
+                  <p>📍 ${event.venue}  ·  📅 ${formattedDate}  ·  👤 Organizer: ${event.organizer_name}</p>
+                </div>
+                <div class="event-meta-right">
+                  <div class="event-rev-label">Event Revenue</div>
+                  <div class="event-rev-value">₹${event.total_revenue.toLocaleString("en-IN")}</div>
+                </div>
+              </div>
+
+              <div class="seat-breakdown">
+                <!-- General Section -->
+                <div class="seat-col">
+                  <h4>
+                    <span>General Admission</span>
+                    <span style="font-weight: 800;color:var(--blue-light)">₹${event.general_price}</span>
+                  </h4>
+                  <div class="seat-bar-bg">
+                    <div class="seat-bar-fill general-fill" style="width: ${genPct}%"></div>
+                  </div>
+                  <div class="seat-numbers">
+                    <span>${genSold} / ${genTotal} sold</span>
+                    <span>${event.general_available_seats} left</span>
+                  </div>
+                </div>
+
+                <!-- VIP Section -->
+                <div class="seat-col">
+                  <h4>
+                    <span>VIP Tickets</span>
+                    <span style="font-weight: 800;color:#d946ef">₹${event.vip_price}</span>
+                  </h4>
+                  <div class="seat-bar-bg">
+                    <div class="seat-bar-fill vip-fill" style="width: ${vipPct}%"></div>
+                  </div>
+                  <div class="seat-numbers">
+                    <span>${vipSold} / ${vipTotal} sold</span>
+                    <span>${event.vip_available_seats} left</span>
+                  </div>
+                </div>
+              </div>
+
+              <h4 style="font-size: 14.5px; margin-bottom: 12px; color: var(--text-muted)">Recent Bookings</h4>
+              ${bookingsHtml}
+            </div>
+          `;
+        });
+      }
+
+      function renderCharts(events, categories) {
+        // 1. Revenue Chart
+        const revenueLabels = events.map(e => e.title.length > 20 ? e.title.slice(0, 18) + "..." : e.title);
+        const revenueData = events.map(e => e.total_revenue);
+
+        if (revenueChartInstance) {
+          revenueChartInstance.destroy();
+        }
+
+        const ctxRev = document.getElementById("revenueChart").getContext("2d");
+        revenueChartInstance = new Chart(ctxRev, {
+          type: "bar",
+          data: {
+            labels: revenueLabels,
+            datasets: [{
+              label: "Revenue (₹)",
+              data: revenueData,
+              backgroundColor: "rgba(59, 130, 246, 0.6)",
+              borderColor: "#3b82f6",
+              borderWidth: 2,
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              y: {
+                grid: { color: "rgba(255, 255, 255, 0.08)" },
+                ticks: { color: "#94a3b8" }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { color: "#94a3b8" }
+              }
+            }
+          }
+        });
+
+        // 2. Category Pie Chart
+        const catLabels = Object.keys(categories);
+        const catData = Object.values(categories);
+
+        if (categoryChartInstance) {
+          categoryChartInstance.destroy();
+        }
+
+        const ctxCat = document.getElementById("categoryChart").getContext("2d");
+        categoryChartInstance = new Chart(ctxCat, {
+          type: "doughnut",
+          data: {
+            labels: catLabels,
+            datasets: [{
+              data: catData,
+              backgroundColor: [
+                "#3b82f6",
+                "#8b5cf6",
+                "#10b981",
+                "#f59e0b",
+                "#ef4444"
+              ],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "right",
+                labels: { color: "#cbd5e1" }
+              }
+            }
+          }
+        });
+      }
+
+      /* ── INIT ── */
+      updateNavbar();
+      loadDashboardData();
+    </script>
+  </body>
+</html>

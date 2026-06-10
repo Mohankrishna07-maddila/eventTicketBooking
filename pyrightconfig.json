@@ -1,0 +1,20 @@
+{
+  "include": [
+    "backend_mohan"
+  ],
+  "exclude": [
+    "venv",
+    ".git",
+    "**/__pycache__",
+    "**/__pyrefly_virtual__"
+  ],
+  "venvPath": ".",
+  "venv": "venv",
+  "pythonVersion": "3.13",
+  "typeCheckingMode": "basic",
+  "extraPaths": [
+    "."
+  ],
+  "reportMissingImports": false,
+  "reportMissingModuleSource": "none"
+}

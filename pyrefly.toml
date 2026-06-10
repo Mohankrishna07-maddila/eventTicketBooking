@@ -1,0 +1,22 @@
+# Pyrefly configuration for Event Ticket Booking System
+# https://github.com/facebook/pyrefly
+
+# Use the project's virtual environment Python interpreter
+python_interpreter = "venv/Scripts/python.exe"
+
+# Project source roots — Pyrefly will resolve imports relative to these
+source_directories = ["."]
+
+# Exclude virtual environments, build artifacts, and IDE scratch buffers
+project_excludes = [
+  "venv/**",
+  ".git/**",
+  "__pycache__/**",
+  "**/__pyrefly_virtual__/**",
+  "**/inmemory/**"
+]
+
+# Only analyze real project files
+project_includes = [
+  "backend_mohan/**/*.py"
+]

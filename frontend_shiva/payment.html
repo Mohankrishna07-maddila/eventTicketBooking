@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stripe Checkout - Payment Portal</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg: #0f172a;
+        --accent: #635bff; /* Stripe Indigo */
+        --accent-hover: #7a73ff;
+        --card-bg: #1e293b;
+        --border: #334155;
+        --text-muted: #94a3b8;
+        --text-soft: #cbd5e1;
+        --emerald: #10b981;
+      }
+
+      body {
+        background: var(--bg);
+        color: white;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 24px;
+      }
+
+      .checkout-container {
+        width: 100%;
+        max-width: 900px;
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+      }
+
+      @media (max-width: 768px) {
+        .checkout-container {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ── LEFT PANEL (Summary) ── */
+      .summary-panel {
+        background: rgba(15, 23, 42, 0.6);
+        padding: 44px;
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+      }
+
+      @media (max-width: 768px) {
+        .summary-panel {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+          padding: 32px 24px;
+        }
+      }
+
+      .stripe-badge {
+        font-weight: 800;
+        color: var(--accent);
+        font-size: 20px;
+        letter-spacing: -0.5px;
+        margin-bottom: 32px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .stripe-badge span {
+        background: var(--accent);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+
+      .back-link {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 13.5px;
+        margin-bottom: 24px;
+        display: inline-block;
+        transition: color 0.2s;
+      }
+      .back-link:hover {
+        color: white;
+      }
+
+      .item-label {
+        font-size: 13px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .event-title {
+        font-size: 26px;
+        font-weight: 800;
+        margin-bottom: 8px;
+        line-height: 1.25;
+      }
+      .booking-qty-badge {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        color: var(--text-soft);
+        margin-bottom: 32px;
+      }
+
+      .price-row {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        padding-top: 24px;
+      }
+      .price-label {
+        color: var(--text-muted);
+        font-size: 14.5px;
+        margin-bottom: 4px;
+      }
+      .price-value {
+        font-size: 38px;
+        font-weight: 800;
+        color: var(--emerald);
+      }
+
+      /* ── RIGHT PANEL (Payment Form) ── */
+      .payment-panel {
+        padding: 44px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      @media (max-width: 768px) {
+        .payment-panel {
+          padding: 32px 24px;
+        }
+      }
+
+      .payment-panel h3 {
+        font-size: 18px;
+        margin-bottom: 24px;
+        font-weight: 700;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 12px;
+      }
+      .tab-btn {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 4px 8px;
+        position: relative;
+      }
+      .tab-btn.active {
+        color: white;
+      }
+      .tab-btn.active::after {
+        content: "";
+        position: absolute;
+        bottom: -13px;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: var(--accent);
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+      .form-group label {
+        display: block;
+        font-size: 13px;
+        color: var(--text-soft);
+        margin-bottom: 6px;
+        font-weight: 500;
+      }
+      .input-wrap {
+        background: rgba(15, 23, 42, 0.4);
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+      }
+      .input-wrap:focus-within {
+        border-color: var(--accent);
+      }
+      .input-wrap input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: white;
+        font-size: 14.5px;
+      }
+      .input-wrap input::placeholder {
+        color: #475569;
+      }
+
+      .row-2 {
+        display: flex;
+        gap: 16px;
+      }
+      .row-2 .form-group {
+        flex: 1;
+      }
+
+      .pay-btn {
+        width: 100%;
+        padding: 14px;
+        background: var(--accent);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 15.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.2s;
+        margin-top: 12px;
+      }
+      .pay-btn:hover {
+        background: var(--accent-hover);
+        box-shadow: 0 4px 12px rgba(99, 91, 255, 0.3);
+      }
+
+      /* ── PROCESSING SCREEN ── */
+      .processing-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.95);
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+      .processing-overlay.show {
+        display: flex;
+      }
+
+      .spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid rgba(99, 91, 255, 0.15);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 24px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .processing-text {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .processing-sub {
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="checkout-container">
+      <!-- Summary panel -->
+      <div class="summary-panel">
+        <div class="stripe-badge">stripe <span>TEST MODE</span></div>
+        <a href="event.html" class="back-link">← Cancel and return</a>
+        
+        <div class="item-label">Ticket Reservation</div>
+        <div class="event-title" id="eventTitle">Loading Event...</div>
+        <div class="booking-qty-badge" id="ticketTypeQty">General Admission · 1 Ticket</div>
+        
+        <div class="price-row">
+          <div class="price-label">Amount due</div>
+          <div class="price-value" id="totalPrice">₹0.00</div>
+        </div>
+      </div>
+
+      <!-- Payment panel -->
+      <div class="payment-panel">
+        <h3>Pay with card</h3>
+        
+        <div class="tabs">
+          <button class="tab-btn active">Credit Card</button>
+          <button class="tab-btn" onclick="alert('UPI payment simulation starts upon clicking Card Pay.')">UPI / Netbanking</button>
+        </div>
+
+        <div class="form-group">
+          <label>Email address</label>
+          <div class="input-wrap">
+            <input type="email" placeholder="you@email.com" id="cardEmail" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Card information</label>
+          <div class="input-wrap">
+            <input type="text" placeholder="4242 4242 4242 4242" maxlength="19" id="cardNumber" oninput="formatCard(this)" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label>Expiration</label>
+            <div class="input-wrap">
+              <input type="text" placeholder="MM / YY" maxlength="5" id="cardExpiry" oninput="formatExpiry(this)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>CVC</label>
+            <div class="input-wrap">
+              <input type="password" placeholder="123" maxlength="3" id="cardCvc" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Cardholder name</label>
+          <div class="input-wrap">
+            <input type="text" placeholder="Jane Doe" id="cardName" />
+          </div>
+        </div>
+
+        <button class="pay-btn" onclick="processPayment()" id="payBtn">Pay ₹0.00</button>
+      </div>
+    </div>
+
+    <!-- Processing Screen -->
+    <div class="processing-overlay" id="processingOverlay">
+      <div class="spinner"></div>
+      <div class="processing-text">Authenticating Payment...</div>
+      <div class="processing-sub">Please do not close this window or click back.</div>
+    </div>
+
+    <script>
+      // Extract URL params
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get("session_id");
+      const eventTitle = params.get("event_title") || "Event Tickets";
+      const totalPrice = parseFloat(params.get("total_price")) || 0;
+      const ticketsCount = parseInt(params.get("tickets_count")) || 1;
+      const ticketType = params.get("ticket_type") || "General";
+
+      // Populate UI
+      document.getElementById("eventTitle").textContent = eventTitle;
+      document.getElementById("ticketTypeQty").textContent = `${ticketType} Option · ${ticketsCount} Ticket${ticketsCount > 1 ? 's' : ''}`;
+      document.getElementById("totalPrice").textContent = "₹" + totalPrice.toLocaleString("en-IN");
+      document.getElementById("payBtn").textContent = `Pay ₹${totalPrice.toLocaleString("en-IN")}`;
+
+      // Populate user info from localStorage if available
+      try {
+        const user = JSON.parse(localStorage.getItem("xf_user"));
+        if (user) {
+          document.getElementById("cardEmail").value = user.email || "";
+          document.getElementById("cardName").value = user.name || "";
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      /* ── HELPERS ── */
+      function formatCard(el) {
+        let val = el.value.replace(/\D/g, "");
+        let formatted = "";
+        for (let i = 0; i < val.length; i++) {
+          if (i > 0 && i % 4 === 0) formatted += " ";
+          formatted += val[i];
+        }
+        el.value = formatted;
+      }
+
+      function formatExpiry(el) {
+        let val = el.value.replace(/\D/g, "");
+        if (val.length >= 2) {
+          el.value = val.slice(0, 2) + "/" + val.slice(2, 4);
+        } else {
+          el.value = val;
+        }
+      }
+
+      /* ── PROCESS PAYMENT ── */
+      function processPayment() {
+        const email = document.getElementById("cardEmail").value.trim();
+        const number = document.getElementById("cardNumber").value.trim();
+        const expiry = document.getElementById("cardExpiry").value.trim();
+        const cvc = document.getElementById("cardCvc").value.trim();
+        const name = document.getElementById("cardName").value.trim();
+
+        if (!email || !number || !expiry || !cvc || !name) {
+          alert("Please fill in all payment card fields.");
+          return;
+        }
+
+        // Show overlay
+        document.getElementById("processingOverlay").classList.add("show");
+
+        // Simulate 2.5 seconds authentication wait
+        setTimeout(() => {
+          // Redirect back to event.html with success status
+          window.location.href = `event.html?status=success&session_id=${sessionId}`;
+        }, 2500);
+      }
+    </script>
+  </body>
+</html>
