@@ -1,0 +1,2 @@
+Python 3.10.x or higher is recommended for running this project.
+Compatible with Python 3.9+ up to 3.12+.

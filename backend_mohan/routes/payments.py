@@ -9,11 +9,16 @@ from datetime import datetime
 # Stripe is an optional dependency — gracefully degrade to mock checkout when unavailable
 try:
     import stripe as _stripe_module  # type: ignore
-    stripe = _stripe_module
+    _stripe = _stripe_module
     _STRIPE_AVAILABLE = True
 except ImportError:
-    stripe = None  # type: ignore
+    _stripe = None  # type: ignore
     _STRIPE_AVAILABLE = False
+
+from typing import Any, cast
+
+stripe: Any = _stripe
+
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
@@ -63,7 +68,7 @@ async def create_payment_session(body: CreatePaymentSessionRequest):
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Event not found."
             )
-        event = event_result.data[0]
+        event = cast(dict[str, Any], event_result.data[0])
 
         if ticket_type_normalized == "VIP":
             available_seats = event["vip_available_seats"]
@@ -213,7 +218,7 @@ async def confirm_payment(body: ConfirmPaymentRequest):
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Event not found."
             )
-        event = event_result.data[0]
+        event = cast(dict[str, Any], event_result.data[0])
 
         if ticket_type == "VIP":
             available_seats = event["vip_available_seats"]
@@ -244,7 +249,7 @@ async def confirm_payment(body: ConfirmPaymentRequest):
                 detail="Failed to register booking in database."
             )
             
-        booking = booking_result.data[0]
+        booking = cast(dict[str, Any], booking_result.data[0])
 
         # 4. Decrement available seats in Database
         new_available = available_seats - tickets_count

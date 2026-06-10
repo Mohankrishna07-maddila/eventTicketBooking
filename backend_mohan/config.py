@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from typing import cast
 from supabase import create_client, Client
 
 # Always load .env from the same directory as this file,
@@ -16,4 +17,4 @@ try:
     supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 except Exception as e:
     print(f"Warning: Failed to initialize Supabase client. {e}")
-    supabase = None
+    supabase = cast(Client, None)

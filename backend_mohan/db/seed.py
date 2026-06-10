@@ -150,6 +150,68 @@ MOCK_EVENTS = [
         "vip_available_seats": 30
     }
 ]
+MOCK_PROFILES = [
+    {
+        "id": "e0000000-0000-0000-0000-000000000001",
+        "username": "Percept Live",
+        "email": "percept@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000002",
+        "username": "DevsIndia",
+        "email": "devsindia@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000003",
+        "username": "NetworkX Forum",
+        "email": "networkx@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000004",
+        "username": "BCCI Events",
+        "email": "bcci@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000005",
+        "username": "Comedy Shots India",
+        "email": "comedy@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000006",
+        "username": "Hard Rock Entertainment",
+        "email": "hardrock@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000007",
+        "username": "Design Academy",
+        "email": "design@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000008",
+        "username": "TalentForge",
+        "email": "talentforge@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000009",
+        "username": "Mashal Sports Ltd.",
+        "email": "mashal@example.com",
+        "password": "password123"
+    },
+    {
+        "id": "e0000000-0000-0000-0000-000000000010",
+        "username": "Punchlines Club",
+        "email": "punchlines@example.com",
+        "password": "password123"
+    }
+]
 
 def seed_database():
     print("Checking database events table...")
@@ -158,6 +220,18 @@ def seed_database():
         return
 
     try:
+        # Seeding profiles first to avoid orphans if there were any issues
+        print("Seeding mock organizer profiles...")
+        # Clear existing mock profiles
+        supabase.table("profiles").delete().like("email", "%@example.com").execute()
+        
+        # Insert mock organizer profiles
+        profile_res = supabase.table("profiles").insert(MOCK_PROFILES).execute()
+        if profile_res.data:
+            print(f"Success! Seeded {len(profile_res.data)} mock organizer profiles.")
+        else:
+            print("Failed to seed mock profiles.")
+
         # Check if events already exist
         existing = supabase.table("events").select("id").limit(1).execute()
         if existing.data:

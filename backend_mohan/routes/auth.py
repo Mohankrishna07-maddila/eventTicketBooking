@@ -127,3 +127,28 @@ async def reset_password(body: ResetPasswordRequest):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+
+class UpdatePasswordRequest(BaseModel):
+    email: EmailStr
+    new_password: str
+
+@router.post("/update-password")
+async def update_password(body: UpdatePasswordRequest):
+    try:
+        # Check if email exists in profiles
+        result = supabase.table("profiles").select("*").eq("email", body.email).execute()
+        if not result.data:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Email not found."
+            )
+        # Update password
+        supabase.table("profiles").update({"password": body.new_password}).eq("email", body.email).execute()
+        return {"message": "Password updated successfully."}
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )

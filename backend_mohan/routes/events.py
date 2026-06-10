@@ -99,10 +99,13 @@ async def get_events():
         )
 
 @router.get("/dashboard", response_model=List[EventDashboardResponse])
-async def get_events_dashboard():
+async def get_events_dashboard(organizer_name: Optional[str] = None):
     try:
-        # Fetch all events along with their bookings and user profiles
-        result = supabase.table("events").select("*, bookings(*, profiles(username, email))").order("event_date").execute()
+        # Fetch events along with their bookings and user profiles
+        query = supabase.table("events").select("*, bookings(*, profiles(username, email))").order("event_date")
+        if organizer_name:
+            query = query.eq("organizer_name", organizer_name)
+        result = query.execute()
         
         dashboard_list = []
         for _row in result.data:
