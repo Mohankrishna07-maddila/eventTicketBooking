@@ -104,7 +104,7 @@ async def get_events_dashboard(organizer_name: Optional[str] = None):
         # Fetch events along with their bookings and user profiles
         query = supabase.table("events").select("*, bookings(*, profiles(username, email))").order("event_date")
         if organizer_name:
-            query = query.eq("organizer_name", organizer_name)
+            query = query.ilike("organizer_name", organizer_name)
         result = query.execute()
         
         dashboard_list = []

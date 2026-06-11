@@ -58,3 +58,23 @@ def test_get_events_dashboard(client):
     assert "vip_sold" in event_dash
     assert "total_revenue" in event_dash
     assert "bookings" in event_dash
+
+    # Test case-insensitive exact matching (mock org vs Mock Org)
+    response_lower = client.get("/events/dashboard?organizer_name=mock org")
+    assert response_lower.status_code == status.HTTP_200_OK
+    dash_lower = response_lower.json()
+    assert len(dash_lower) == 1
+    assert dash_lower[0]["organizer_name"] == "Mock Org"
+
+    # Test case-insensitive exact matching (MOCK ORG vs Mock Org)
+    response_upper = client.get("/events/dashboard?organizer_name=MOCK ORG")
+    assert response_upper.status_code == status.HTTP_200_OK
+    dash_upper = response_upper.json()
+    assert len(dash_upper) == 1
+    assert dash_upper[0]["organizer_name"] == "Mock Org"
+
+    # Test non-existent organizer
+    response_none = client.get("/events/dashboard?organizer_name=nonexistent")
+    assert response_none.status_code == status.HTTP_200_OK
+    dash_none = response_none.json()
+    assert len(dash_none) == 0

@@ -48,6 +48,10 @@ class MockQueryBuilder:
         self.filters[column] = value
         return self
 
+    def ilike(self, column, value):
+        self.filters[column] = ("ilike", value)
+        return self
+
     def order(self, column, desc=False):
         self.order_by = (column, desc)
         return self
@@ -92,9 +96,14 @@ class MockQueryBuilder:
             for item in self.mock_db[self.table_name]:
                 match = True
                 for col, val in self.filters.items():
-                    if item.get(col) != val:
-                        match = False
-                        break
+                    if isinstance(val, tuple) and val[0] == "ilike":
+                        if str(item.get(col)).lower() != str(val[1]).lower():
+                            match = False
+                            break
+                    else:
+                        if item.get(col) != val:
+                            match = False
+                            break
                 if match:
                     item.update(self.payload)
                     updated.append(item)
@@ -106,7 +115,10 @@ class MockQueryBuilder:
             
             # Apply filters
             for col, val in self.filters.items():
-                results = [r for r in results if r.get(col) == val]
+                if isinstance(val, tuple) and val[0] == "ilike":
+                    results = [r for r in results if str(r.get(col)).lower() == str(val[1]).lower()]
+                else:
+                    results = [r for r in results if r.get(col) == val]
                 
             # If joining events in bookings
             if self.table_name == "bookings":
